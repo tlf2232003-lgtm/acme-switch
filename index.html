@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none';">
+  <title>ACMESwitch — Offline 2027 ACME &amp; TLS Renewal Config Auditor</title>
+  <meta name="description" content="Audit ACME configs offline for 2027 TLS changes: ZeroSSL Q1 ACME quotas, Let's Encrypt 64-day certs (Feb 10), and CA/B Forum 100-day caps (Mar 15). No uploads.">
+  <link rel="canonical" href="https://tlf2232003-lgtm.github.io/acme-switch/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ACMESwitch — Offline 2027 ACME &amp; TLS Renewal Config Auditor">
+  <meta property="og:description" content="Audit ACME configs offline for 2027 TLS changes: ZeroSSL Q1 ACME quotas, Let's Encrypt 64-day certs (Feb 10), and CA/B Forum 100-day caps (Mar 15). No uploads.">
+  <meta property="og:image" content="https://tlf2232003-lgtm.github.io/acme-switch/og-image.png">
+  <meta property="og:url" content="https://tlf2232003-lgtm.github.io/acme-switch/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badges">
+      <span class="badge green">100% Offline • Strict CSP (connect-src 'none')</span>
+      <span class="badge warn">Jan 1, 2027: ZeroSSL Web/REST Free Limit (ACME Quota Later in Q1)</span>
+      <span class="badge danger">Feb 10, 2027: Let's Encrypt Classic 64-Day Certs</span>
+      <span class="badge">Mar 15, 2027: 100-Day Max Validity (47d in 2029)</span>
+    </div>
+    <h1>Audit Your 2027 ACME &amp; TLS Renewal Configs Offline</h1>
+    <p class="lead">
+      Scan local <code>acme.sh</code>, <code>Certbot</code>, <code>Caddyfile</code>, and <code>Traefik</code> configs completely offline (private keys and EAB secrets never leave your browser and are masked in all exports). Separates ZeroSSL's <strong>Jan 1 Web/REST API</strong> vs <strong>Q1 ACME</strong> quota timeline, flags <strong>Let's Encrypt's Feb 10 64-day</strong> renewal-interval risks, and avoids false positives on website <strong>ECDSA P-256</strong> leaf keys.
+    </p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="tabAudit">1. Offline ACME Config Scanner</button>
+    <button class="tab-btn" data-tab="tabPlan">2. ZeroSSL 2027 Quota Sizer</button>
+    <button class="tab-btn" data-tab="tabTimeline">3. Verified 2027–2029 Timeline &amp; Myth-Busters</button>
+  </div>
+
+  <section id="tabAudit" class="tab-pane active">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="k-label">ZeroSSL ACME Refs</div>
+        <div id="kpiZero" class="k-val warn-txt">—</div>
+        <div class="k-sub">ACME quotas roll out later Q1 2027</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Wildcard Domains</div>
+        <div id="kpiWild" class="k-val danger-txt">—</div>
+        <div class="k-sub">0 wildcards on ZeroSSL Free/Basic</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Renewal Interval Risks</div>
+        <div id="kpiRenew" class="k-val danger-txt">—</div>
+        <div class="k-sub">Check vs Feb 10 64-day LE classic</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">ECDSA P-256 Leaf Keys</div>
+        <div id="kpiLeaf" class="k-val ok-txt">—</div>
+        <div class="k-sub">Safe (Mar 15 is issuing CA key)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Drop Local ACME Configs or Paste Snippets (Secrets Auto-Masked)</h2>
+      <div style="margin-bottom:10px;">
+        <input id="fileInput" type="file" multiple accept=".conf,.yml,.yaml,.toml,.json,.txt">
+      </div>
+      <textarea id="configInput"></textarea>
+      <div class="btn-row">
+        <button id="runAuditBtn" type="button">Scan Configs Locally</button>
+        <button id="loadSampleBtn" type="button" class="secondary">Reset Sample Config</button>
+        <button id="exportCsvBtn" type="button" class="secondary">Export Masked Audit CSV</button>
+        <button id="exportMdBtn" type="button" class="secondary">Export Readiness Markdown (Pro)</button>
+        <button id="exportIcsBtn" type="button" class="secondary">Export 2027 .ICS Deadlines (Pro)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Audit Findings (EAB Secrets &amp; Private Keys Redacted)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>File &amp; Line</th>
+              <th>Category</th>
+              <th>Matched Line (Redacted)</th>
+              <th>Verified 2027 Guidance</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tabPlan" class="tab-pane">
+    <div class="card">
+      <h2>ZeroSSL 2027 Active Certificate &amp; Wildcard Sizer</h2>
+      <p class="small">
+        ZeroSSL's 2027 plans count <strong>concurrent active valid certificates</strong> (revoking a certificate frees the slot — it is not a yearly issuance cap). Note: Jan 1, 2027 applies to <strong>Web &amp; REST API</strong>; ACME quota enforcement begins later in <strong>Q1 2027</strong>.
+      </p>
+      <div class="grid-2" style="margin-top:10px;">
+        <div>
+          <label for="certsInput">Concurrent Active Valid Certificates</label>
+          <input id="certsInput" type="number" min="0" step="1" value="6">
+        </div>
+        <div>
+          <label for="wildInput">Wildcard Certificates Needed</label>
+          <input id="wildInput" type="number" min="0" step="1" value="1">
+        </div>
+      </div>
+      <div class="alert info" style="margin-top:14px;">
+        <strong id="planTier">—</strong><br>
+        <span id="planNote">—</span>
+      </div>
+      <p class="small">
+        <em>Neutrality Note:</em> We intentionally do not copy third-party comparison tables for AWS ACM, SSL.com ACME, or Google Trust Services; always verify each CA's current terms on its own official pricing documentation.
+      </p>
+    </div>
+  </section>
+
+  <section id="tabTimeline" class="tab-pane">
+    <div class="card">
+      <h2>Verified 2027–2029 Public TLS &amp; ACME Milestones</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Authority</th>
+              <th>Verified Rule (Common Myths Corrected)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>2027-01-01</strong></td>
+              <td>ZeroSSL (Web &amp; REST API)</td>
+              <td>Free = <strong>3 active valid certs, 0 wildcards</strong> (revoking frees a slot). Basic = 10 certs, 0 wildcards ($9.99/mo annual / $119.88/yr; $13.99/mo monthly). Wildcards start at Premium ($54.99/mo annual, 1 wildcard / 50 certs). <strong>ACME is NOT cut off Jan 1</strong> — ACME plan quotas roll out later in Q1 2027.</td>
+            </tr>
+            <tr>
+              <td><strong>2027-02-10</strong></td>
+              <td>Let's Encrypt</td>
+              <td>Default <code>classic</code> profile shortens new/renewed certs to <strong>64 days</strong> and authorization reuse from 30d to <strong>10 days</strong>. Existing 90-day certs are NOT revoked (last batch expires ~2027-05-11). <code>tlsserver</code> (45d) and <code>shortlived</code> profiles are unaffected.</td>
+            </tr>
+            <tr>
+              <td><strong>2027-03-15</strong></td>
+              <td>CA/Browser Forum &amp; Browsers</td>
+              <td>Max public TLS cert validity drops to <strong>100 days</strong> (ending 200-day certs; <strong>47 days starts 2029-03-15</strong>, not 2027). Chrome, Edge, and Apple stop trusting <strong>P-256 issuing CA keys</strong> (ZeroSSL activated a P-384 issuing CA on Dec 14, 2026) — your website's <strong>ECDSA P-256 leaf key is NOT invalidated</strong>.</td>
+            </tr>
+            <tr>
+              <td><strong>2029-03-15</strong></td>
+              <td>CA/Browser Forum</td>
+              <td>Maximum public TLS certificate validity drops to <strong>47 days</strong>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="pro-box">
+    <h2 style="margin-top:0;">ACMESwitch Pro Offline Kit — $19 One-Time</h2>
+    <p id="proStatus" class="small">Free tier: exports first 10 masked findings to CSV. Unlock Pro for unlimited masked CSV, 2027 TLS Readiness Markdown Report &amp; .ICS deadlines.</p>
+    <div class="grid-2" style="align-items:end;">
+      <div>
+        <label for="unlockCode">Already have an unlock code?</label>
+        <input id="unlockCode" type="text" placeholder="ACME-PRO-XXXX">
+      </div>
+      <div>
+        <button id="unlockBtn" type="button">Unlock Pro Features</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    ACMESwitch is an independent 100% offline configuration auditor and is not affiliated with ZeroSSL, Let's Encrypt, or the CA/Browser Forum. Zero uploads, zero private key transmission, zero unverified affiliate links.
+  </footer>
+</div>
+<script src="assets/config.js"></script>
+<script src="assets/affiliates.js"></script>
+<script src="assets/acmeswitch.js"></script>
+</body>
+</html>
