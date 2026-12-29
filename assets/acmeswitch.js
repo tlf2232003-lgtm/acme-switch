@@ -2,7 +2,7 @@
   "use strict";
 
   const STATE = {
-    isPro: false,
+    isPro: (typeof window !== "undefined" && !!window.ACME_CONFIG && window.ACME_CONFIG.offlinePro === true),
     lastAudit: null,
     lastPlan: null
   };
@@ -355,7 +355,7 @@
 
     document.getElementById("exportMdBtn").addEventListener("click", () => {
       if (!STATE.isPro) {
-        alert("2027 TLS Readiness Markdown Report is a Pro feature. Enter your ACME-PRO-XXXX code below.");
+        alert("2027 TLS Readiness Markdown Report is a Pro feature. Use the Pro offline package.");
         return;
       }
       downloadFile("acmeswitch-2027-readiness.md", buildMarkdownBrief(STATE.lastAudit, STATE.lastPlan), "text/markdown;charset=utf-8");
@@ -363,21 +363,12 @@
 
     document.getElementById("exportIcsBtn").addEventListener("click", () => {
       if (!STATE.isPro) {
-        alert("Deadline .ICS export is a Pro feature. Enter your ACME-PRO-XXXX code below.");
+        alert("Deadline .ICS export is a Pro feature. Use the Pro offline package.");
         return;
       }
       downloadFile("acmeswitch-2027-tls-deadlines.ics", buildIcsCalendar(), "text/calendar;charset=utf-8");
     });
 
-    document.getElementById("unlockBtn").addEventListener("click", () => {
-      const val = (document.getElementById("unlockCode").value || "").trim().toUpperCase();
-      if (/^ACME-PRO-[A-Z0-9]{4,}$/.test(val)) {
-        STATE.isPro = true;
-        document.getElementById("proStatus").textContent = "PRO UNLOCKED — Unlimited Masked CSV, TLS Readiness Markdown Report & 2027 .ICS Deadlines active.";
-      } else {
-        alert("Invalid unlock code format. Expected ACME-PRO-XXXX.");
-      }
-    });
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -392,4 +383,35 @@
     renderAudit();
     renderPlan();
   });
+})();
+
+;(function () {
+  function renderProPurchase() {
+    var cfg = window.ACME_CONFIG || {};
+    var box = document.getElementById("pro-purchase");
+    if (!box) return;
+    var price = cfg.proPriceLabel || ("$" + (cfg.proPriceUsd || cfg.priceUsd));
+    if (!/one[ -]?time/i.test(price)) price += " one-time";
+    document.getElementById("pro-purchase-price").textContent = price;
+    var target = document.getElementById("pro-checkout");
+    target.textContent = "";
+    var url = typeof cfg.checkoutUrl === "string" ? cfg.checkoutUrl.trim() : "";
+    if (url && /^https:\/\//i.test(url)) {
+      var link = document.createElement("a");
+      link.id = "pro-get-link";
+      link.className = "btn";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Get Pro";
+      target.appendChild(link);
+    } else {
+      target.textContent = "Coming soon on SellApp";
+    }
+    if (cfg.offlinePro === true) {
+      target.textContent = "You are using the Pro offline package.";
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderProPurchase);
+  else renderProPurchase();
 })();
